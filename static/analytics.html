@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>장부 분석</title>
+    <link rel="stylesheet" href="./styles.css?v=1.2.7" />
+  </head>
+  <body>
+    <div class="page-shell analytics-shell">
+      <header class="hero analytics-hero">
+        <div class="hero-copy-block">
+          <p class="eyebrow">Local Ledger</p>
+          <div class="hero-title-row">
+            <h1>수입/지출 분석</h1>
+                <span class="version-badge">v1.2.7</span>
+          </div>
+          <p class="hero-copy">
+            장부 데이터를 기준으로 월별 흐름과 지출 패턴을 한눈에 보는 분석 화면입니다.
+          </p>
+          <p id="analyticsStorageMode" class="storage-mode"></p>
+        </div>
+        <div class="hero-actions hero-actions-panel">
+          <a href="./index.html" class="nav-link">장부로 돌아가기</a>
+        </div>
+      </header>
+
+      <section class="card analytics-filter-card">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">필터</p>
+            <h2>분석 범위</h2>
+          </div>
+          <p id="analyticsFilterHint" class="muted">전체 장부와 전체 기간 기준으로 분석 중입니다.</p>
+        </div>
+
+          <div class="analytics-filter-grid">
+            <label>
+              장부 선택
+              <select id="analyticsLedgerSelect"></select>
+            </label>
+            <label>
+              시작일
+              <input id="analyticsStartDate" type="date" />
+            </label>
+            <label>
+              종료일
+              <input id="analyticsEndDate" type="date" />
+            </label>
+            <label>
+              분석 기준
+              <select id="analyticsDateBasis">
+                <option value="completion">장부기준월 기준</option>
+                <option value="date">일반 날짜 기준</option>
+              </select>
+            </label>
+            <label>
+              결제 방법
+              <select id="analyticsPaymentMethod">
+                <option value="">전체</option>
+              </select>
+            </label>
+            <label>
+              키워드 검색
+              <input id="analyticsSearchText" type="search" placeholder="거래처, 요청자, 내역, 노트" />
+            </label>
+            <label>
+              내역
+              <select id="analyticsDescriptionText">
+                <option value="">전체</option>
+              </select>
+            </label>
+          </div>
+
+        <div class="analytics-filter-toolbar">
+            <div class="quick-range-group" role="group" aria-label="기간 빠른 선택">
+            <button type="button" class="quick-range-button" data-range-preset="thisMonth">이번달</button>
+            <button type="button" class="quick-range-button" data-range-preset="1m">최근 1개월</button>
+            <button type="button" class="quick-range-button" data-range-preset="3m">최근 3개월</button>
+            <button type="button" class="quick-range-button" data-range-preset="6m">최근 6개월</button>
+            <button type="button" class="quick-range-button" data-range-preset="ytd">올해 누적</button>
+            <button type="button" class="quick-range-button" data-range-preset="all">전체 기간</button>
+          </div>
+          <button id="toggleTrendButton" type="button" class="secondary">흐름 그래프 보기</button>
+          <button id="analyticsClearFiltersButton" type="button" class="secondary">필터 초기화</button>
+        </div>
+
+        <p id="analyticsCompareHint" class="muted analytics-compare-hint">이전 기간 비교를 준비 중입니다.</p>
+      </section>
+
+      <section class="analytics-stat-grid">
+        <article class="card analytics-stat-card accent-card">
+          <span class="summary-label">총 수입</span>
+          <strong id="analyticsIncome">₩0</strong>
+        </article>
+        <article class="card analytics-stat-card">
+          <span class="summary-label">총 지출</span>
+          <strong id="analyticsExpense">₩0</strong>
+        </article>
+        <article class="card analytics-stat-card warm-card">
+          <span class="summary-label">결제 이익</span>
+          <strong id="analyticsBenefit">₩0</strong>
+        </article>
+        <article class="card analytics-stat-card dark-card">
+          <span class="summary-label">순이익</span>
+          <strong id="analyticsNet">₩0</strong>
+        </article>
+        <article class="card analytics-stat-card">
+          <span class="summary-label">총이익</span>
+          <strong id="analyticsTotalProfit">₩0</strong>
+        </article>
+        <article class="card analytics-stat-card">
+          <span class="summary-label">거래 건수</span>
+          <strong id="analyticsCount">0건</strong>
+        </article>
+        <article class="card analytics-stat-card">
+          <span class="summary-label">평균 거래량</span>
+          <strong id="analyticsAvgTicket">₩0</strong>
+        </article>
+        <article class="card analytics-stat-card">
+          <span class="summary-label">이전 기간 대비 총이익</span>
+          <strong id="analyticsDeltaNet">-</strong>
+          <span id="analyticsDeltaExpense" class="muted">지출 증감 -</span>
+        </article>
+      </section>
+
+      <main class="analytics-layout">
+        <section class="card analytics-panel analytics-panel-wide">
+          <div class="analytics-panel-heading">
+            <div>
+              <p class="section-kicker">Balance</p>
+              <h2>요청자별 수입/지출 균형</h2>
+            </div>
+            <div class="balance-summary">
+              <span class="balance-chip expense">지출은 왼쪽</span>
+              <span class="balance-chip income">수입은 오른쪽</span>
+            </div>
+          </div>
+          <div id="mirroredBalanceChart" class="mirrored-chart"></div>
+        </section>
+
+        <section class="card analytics-panel analytics-panel-wide">
+          <div class="analytics-panel-heading">
+            <div>
+              <p class="section-kicker">Balance</p>
+              <h2>항목별 수입/지출 균형</h2>
+            </div>
+            <div class="balance-summary">
+              <span class="balance-chip expense">지출은 왼쪽</span>
+              <span class="balance-chip income">수입은 오른쪽</span>
+            </div>
+          </div>
+          <div id="descriptionBalanceChart" class="mirrored-chart"></div>
+        </section>
+
+        <section id="trendPanel" class="card analytics-panel analytics-panel-wide" hidden>
+          <div class="analytics-panel-heading">
+            <div>
+              <p class="section-kicker">Trend</p>
+              <h2 id="analyticsTrendTitle">월별 / 주별 흐름</h2>
+            </div>
+          </div>
+          <div class="analytics-trend-panes">
+            <article id="monthlyTrendPane" class="analytics-trend-pane">
+              <p class="section-kicker">월별</p>
+              <div id="monthlyTrendChart" class="trend-chart"></div>
+            </article>
+            <article id="weeklyTrendPane" class="analytics-trend-pane">
+              <p class="section-kicker">주별</p>
+              <div id="weeklyTrendChart" class="trend-chart"></div>
+            </article>
+            <article id="dailyTrendPane" class="analytics-trend-pane" hidden>
+              <p class="section-kicker">일별</p>
+              <div id="dailyTrendChart" class="trend-chart"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./analytics.js?v=1.2.8"></script>
+    <script>
+      if (window.LOCAL_LEDGER_ANALYTICS_VERSION) {
+        const badge = document.querySelector(".version-badge");
+        if (badge) {
+          badge.textContent = `v${window.LOCAL_LEDGER_ANALYTICS_VERSION}`;
+        }
+      }
+    </script>
+  </body>
+</html>

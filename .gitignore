@@ -1,0 +1,11 @@
+data/*
+!data/.gitkeep
+backups/*
+!backups/.gitkeep
+*.log
+*.pid
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+

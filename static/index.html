@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>로컬 장부</title>
+    <link rel="stylesheet" href="./styles.css?v=1.0.3" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy-block">
+          <p class="eyebrow">Local Ledger</p>
+          <div class="hero-title-row">
+            <h1>간단한 장부 앱</h1>
+            <span class="version-badge">v1.0.0</span>
+          </div>
+          <p class="hero-copy">
+            로컬에서만 동작하는 웹 장부입니다. JSON 파일에 저장하고, 필터링과 CSV
+            내보내기를 바로 할 수 있습니다.
+          </p>
+          <p id="storageMode" class="storage-mode"></p>
+          <div class="ledger-switcher">
+            <label class="ledger-select-label">
+              입력 장부
+              <select id="ledgerSelect"></select>
+            </label>
+            <button id="createLedgerButton" type="button" class="primary">새 장부 만들기</button>
+            <span id="ledgerCount" class="muted"></span>
+            <button id="removeLedgerButton" type="button" class="secondary">현재 장부 제거</button>
+          </div>
+          <div class="ledger-visibility-panel">
+            <div class="ledger-visibility-heading">
+              <div class="ledger-visibility-copy">
+                <strong>조회 장부</strong>
+                <span class="muted">불러온 장부 리스트에서 바로 켜고 끌 수 있습니다.</span>
+              </div>
+              <div class="ledger-visibility-actions">
+                <button id="selectAllLedgersButton" type="button" class="secondary">전체 선택</button>
+                <button id="clearLedgerSelectionButton" type="button" class="secondary">전체 해제</button>
+              </div>
+            </div>
+            <div id="ledgerToggleList" class="ledger-toggle-list"></div>
+          </div>
+        </div>
+        <div class="hero-actions hero-actions-panel">
+          <a href="./analytics.html" class="nav-link">분석 보기</a>
+          <button id="exportCsvButton" class="primary">CSV 내보내기</button>
+          <button id="exportJsonButton" class="secondary">JSON 백업</button>
+          <label class="file-button secondary">
+            JSON 불러오기
+            <input id="importJsonInput" type="file" accept=".json,application/json" multiple />
+          </label>
+          <button id="restartServerButton" type="button" class="secondary hidden">서버 재시작</button>
+          <button id="shutdownServerButton" type="button" class="danger hidden">서버 끄기</button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="card form-card">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">입력</p>
+              <h2>거래 추가</h2>
+            </div>
+            <p id="formStatus" class="muted">새 항목을 입력 중입니다.</p>
+          </div>
+
+          <form id="entryForm">
+            <input id="entryId" name="entryId" type="hidden" />
+
+            <div class="field-grid">
+              <label>
+                날짜
+                <input id="date" name="date" type="date" />
+              </label>
+
+              <label>
+                완료기준월
+                <input id="completionMonth" name="completionMonth" type="month" />
+              </label>
+
+              <label>
+                결제 방법
+                <div class="field-with-action">
+                  <input
+                    id="paymentMethod"
+                    name="paymentMethod"
+                    list="paymentMethodOptions"
+                    placeholder="예: 법인카드"
+                  />
+                  <button type="button" class="mini-button" data-favorite-add="paymentMethod">고정</button>
+                </div>
+                <datalist id="paymentMethodOptions"></datalist>
+              </label>
+
+              <label>
+                거래처
+                <div class="field-with-action">
+                  <input
+                    id="vendor"
+                    name="vendor"
+                    list="vendorOptions"
+                    placeholder="예: 구글"
+                  />
+                  <button type="button" class="mini-button" data-favorite-add="vendor">고정</button>
+                </div>
+                <datalist id="vendorOptions"></datalist>
+              </label>
+
+              <label>
+                요청자
+                <div class="field-with-action">
+                  <input
+                    id="requester"
+                    name="requester"
+                    list="requesterOptions"
+                    placeholder="예: 김철수"
+                  />
+                  <button type="button" class="mini-button" data-favorite-add="requester">고정</button>
+                </div>
+                <datalist id="requesterOptions"></datalist>
+              </label>
+
+              <label>
+                수입
+                <input id="incomeKrw" name="incomeKrw" type="text" inputmode="numeric" value="0" data-number-format="integer" />
+              </label>
+
+              <label>
+                지출
+                <input id="expenseKrw" name="expenseKrw" type="text" inputmode="numeric" value="0" data-number-format="integer" />
+              </label>
+
+              <label>
+                결제 이익
+                <input id="benefitKrw" name="benefitKrw" type="text" inputmode="numeric" value="0" data-number-format="integer" />
+              </label>
+
+              <label>
+                내역 / 카테고리
+                <input
+                  id="description"
+                  name="description"
+                  type="text"
+                  list="descriptionOptions"
+                  placeholder="예: 광고비"
+                />
+                <datalist id="descriptionOptions"></datalist>
+              </label>
+            </div>
+
+            <label class="checkbox-row">
+              <input id="hasForeignCurrency" name="hasForeignCurrency" type="checkbox" />
+              외화 금액도 함께 기록
+            </label>
+
+            <div id="foreignCurrencyFields" class="field-grid hidden">
+              <label>
+                외화 종류
+                <input
+                  id="foreignCurrency"
+                  name="foreignCurrency"
+                  list="foreignCurrencyOptions"
+                  placeholder="예: USD"
+                />
+                <datalist id="foreignCurrencyOptions">
+                  <option value="USD"></option>
+                  <option value="EUR"></option>
+                </datalist>
+              </label>
+
+              <label>
+                수입 (외화)
+                <input id="incomeForeign" name="incomeForeign" type="text" inputmode="decimal" value="0" data-number-format="decimal" />
+              </label>
+
+              <label>
+                지출 (외화)
+                <input id="expenseForeign" name="expenseForeign" type="text" inputmode="decimal" value="0" data-number-format="decimal" />
+              </label>
+
+              <label>
+                결제 이익 (외화)
+                <input id="benefitForeign" name="benefitForeign" type="text" inputmode="decimal" value="0" data-number-format="decimal" />
+              </label>
+            </div>
+
+            <label class="note-field">
+              추가 노트
+              <textarea
+                id="note"
+                name="note"
+                rows="4"
+                placeholder="필요한 메모를 자유롭게 남겨두세요"
+              ></textarea>
+            </label>
+
+            <div class="form-actions">
+              <button type="submit" class="primary">저장</button>
+              <button id="resetButton" type="button" class="secondary">초기화</button>
+            </div>
+
+            <section class="favorites-panel">
+              <div class="favorites-heading">
+                <strong>즐겨찾는 값</strong>
+                <span class="muted">드롭다운에 먼저 표시됩니다.</span>
+              </div>
+              <div class="favorite-group">
+                <span class="favorite-label">결제 방법</span>
+                <div id="favoritePaymentMethodList" class="favorite-list"></div>
+              </div>
+              <div class="favorite-group">
+                <span class="favorite-label">거래처</span>
+                <div id="favoriteVendorList" class="favorite-list"></div>
+              </div>
+              <div class="favorite-group">
+                <span class="favorite-label">요청자</span>
+                <div id="favoriteRequesterList" class="favorite-list"></div>
+              </div>
+            </section>
+          </form>
+        </section>
+
+        <section class="card content-card">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">조회</p>
+              <h2>거래 목록</h2>
+            </div>
+            <div class="summary-strip">
+              <div>
+                <span class="summary-label">총 수입</span>
+                <strong id="sumIncome">₩0</strong>
+              </div>
+              <div>
+                <span class="summary-label">총 지출</span>
+                <strong id="sumExpense">₩0</strong>
+              </div>
+              <div>
+                <span class="summary-label">결제 이익</span>
+                <strong id="sumBenefit">₩0</strong>
+              </div>
+              <div>
+                <span class="summary-label">순이익</span>
+                <strong id="sumNet">₩0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div id="bulkBar" class="bulk-bar bulk-bar-collapsed">
+            <div class="bulk-bar-header">
+              <div class="bulk-info">
+                <strong id="selectedCount">0건 선택됨</strong>
+                <span id="bulkHint" class="muted">체크한 항목이 생기면 일괄 수정 창이 자동으로 열립니다.</span>
+              </div>
+              <button id="toggleBulkBarButton" type="button" class="secondary">열기</button>
+            </div>
+            <div id="bulkBarBody" class="bulk-bar-body hidden">
+              <div class="bulk-actions">
+                <button id="selectVisibleButton" type="button" class="secondary">현재 목록 전체 선택</button>
+                <button id="clearSelectionButton" type="button" class="secondary">선택 해제</button>
+                <button id="bulkMoveButton" type="button" class="secondary">선택 항목 장부로 보내기</button>
+                <button id="openBulkEditButton" type="button" class="primary">선택 항목 일괄 수정</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-panel">
+            <div class="filter-summary">
+              <div>
+                <p class="filter-title">기본 조회는 전체 기간입니다.</p>
+                <p id="filterHint" class="muted">상세 조회를 열면 기간과 조건을 세부 조정할 수 있습니다.</p>
+              </div>
+              <button id="toggleFiltersButton" type="button" class="secondary">상세 조회 열기</button>
+            </div>
+
+            <div id="advancedFilters" class="advanced-filters hidden">
+              <div class="toolbar-grid">
+                <label>
+                  시작일
+                  <input id="filterStartDate" type="date" />
+                </label>
+
+                <label>
+                  종료일
+                  <input id="filterEndDate" type="date" />
+                </label>
+
+                <label>
+                  완료기준월
+                  <input id="filterCompletionMonth" type="month" />
+                </label>
+
+                <label>
+                  결제 방법
+                  <select id="filterPaymentMethod">
+                    <option value="">전체</option>
+                  </select>
+                </label>
+
+                <label>
+                  거래처
+                  <select id="filterVendor">
+                    <option value="">전체</option>
+                  </select>
+                </label>
+
+                <label>
+                  요청자
+                  <select id="filterRequester">
+                    <option value="">전체</option>
+                  </select>
+                </label>
+
+                <label>
+                  내역 / 카테고리
+                  <select id="filterDescription">
+                    <option value="">전체</option>
+                  </select>
+                </label>
+
+                <label>
+                  외화 포함
+                  <select id="filterForeignOnly">
+                    <option value="">전체</option>
+                    <option value="yes">외화만</option>
+                    <option value="no">원화만</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="search-label">
+                검색
+                <input
+                  id="searchText"
+                  type="search"
+                  placeholder="거래처, 내역/카테고리, 요청자, 노트에서 검색"
+                />
+              </label>
+
+            </div>
+          </div>
+
+          <section class="column-controls">
+            <div class="column-controls-heading">
+              <div>
+                <p class="filter-title">표 열 설정</p>
+                <p id="columnControlsHint" class="muted">필요할 때만 열어서 표시 항목과 열 순서를 조정할 수 있습니다.</p>
+              </div>
+              <button id="toggleColumnControlsButton" type="button" class="secondary">표 열 설정 열기</button>
+            </div>
+            <div id="columnControlsBody" class="column-controls-body hidden">
+              <div class="column-selector" id="columnSelector"></div>
+            </div>
+          </section>
+
+          <div class="table-wrap">
+            <table>
+              <colgroup id="tableColGroup"></colgroup>
+              <thead>
+                <tr id="tableHeadRow"></tr>
+              </thead>
+              <tbody id="entriesTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="entriesMobileList" class="mobile-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <template id="emptyStateTemplate">
+      <tr>
+        <td colspan="99" class="empty-state">
+          아직 저장된 거래가 없습니다. 왼쪽 입력 폼에서 첫 거래를 추가해보세요.
+        </td>
+      </tr>
+    </template>
+
+    <div id="detailModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <p class="section-kicker">상세 보기</p>
+            <h3 id="detailModalTitle">거래 상세</h3>
+          </div>
+          <button id="closeDetailModalButton" type="button" class="secondary">닫기</button>
+        </div>
+        <div id="detailModalContent" class="modal-content"></div>
+        <div class="modal-actions">
+          <button id="detailModalEditButton" type="button" class="primary">수정하기</button>
+          <button id="detailModalDuplicateButton" type="button" class="secondary">복제하기</button>
+          <button id="detailModalDeleteButton" type="button" class="danger">삭제하기</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bulkEditModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <p class="section-kicker">일괄 수정</p>
+            <h3>선택 항목 한 번에 변경</h3>
+          </div>
+          <button id="closeBulkEditModalButton" type="button" class="secondary">닫기</button>
+        </div>
+
+        <form id="bulkEditForm" class="bulk-form">
+          <div class="field-grid">
+            <label>
+              날짜
+              <input id="bulkDate" name="bulkDate" type="date" />
+            </label>
+            <label>
+              완료기준월
+              <input id="bulkCompletionMonth" name="bulkCompletionMonth" type="month" />
+            </label>
+            <label>
+              결제 방법
+              <input id="bulkPaymentMethod" name="bulkPaymentMethod" type="text" placeholder="비워두면 유지" />
+            </label>
+            <label>
+              거래처
+              <input id="bulkVendor" name="bulkVendor" type="text" placeholder="비워두면 유지" />
+            </label>
+            <label>
+              요청자
+              <input id="bulkRequester" name="bulkRequester" type="text" placeholder="비워두면 유지" />
+            </label>
+          </div>
+
+          <label>
+            추가 노트
+            <textarea id="bulkNote" name="bulkNote" rows="4" placeholder="비워두면 유지, 입력하면 선택 항목 전체에 같은 노트로 덮어씁니다"></textarea>
+          </label>
+
+          <div class="modal-actions">
+            <button type="button" id="clearBulkFormButton" class="secondary">입력 비우기</button>
+            <button type="submit" class="primary">선택 항목에 적용</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="./app.js?v=1.0.6"></script>
+  </body>
+</html>
